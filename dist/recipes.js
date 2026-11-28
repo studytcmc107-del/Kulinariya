@@ -1,3 +1,9 @@
+export const CATEGORY_LABELS = {
+    "Завтрак": "Завтрак",
+    "Обед": "Обед",
+    "Ужин": "Ужин",
+    "Десерт": "Десерт"
+};
 export function filterRecipes(recipes, filter) {
     const query = filter.query.trim().toLowerCase();
     return recipes.filter((recipe) => {
@@ -21,4 +27,14 @@ export function toggleFavorite(recipes, id) {
 }
 export function deleteRecipe(recipes, id) {
     return recipes.filter((recipe) => recipe.id !== id);
+}
+export function sortRecipes(recipes, key, direction = "asc") {
+    return [...recipes].sort((a, b) => {
+        const left = a[key];
+        const right = b[key];
+        const result = typeof left === "number" && typeof right === "number"
+            ? left - right
+            : String(left).localeCompare(String(right), "ru");
+        return direction === "asc" ? result : -result;
+    });
 }

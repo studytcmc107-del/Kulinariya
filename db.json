@@ -4,16 +4,17 @@
       "id": "recipe-2",
       "title": "Овощной суп",
       "category": "Обед",
-      "servings": 4,
-      "cookingTime": 35,
+      "servings": 5,
+      "cookingTime": 50,
       "ingredients": [
         "картофель",
         "морковь",
         "лук",
-        "вода"
+        "вода",
+        "соль"
       ],
       "instructions": "Нарезать овощи и варить до готовности.",
-      "favorite": false
+      "favorite": true
     },
     {
       "id": "recipe-3",

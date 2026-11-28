@@ -1,4 +1,4 @@
-import type { NewRecipe, Recipe } from "./types.js";
+import type { NewRecipe, Recipe, RecipeUpdate } from "./types.js";
 import { parseRecipe, parseRecipes } from "./parse.js";
 
 const API_URL = "http://localhost:3001/recipes";
@@ -51,4 +51,18 @@ export async function setFavorite(
 
 export async function deleteRecipeOnServer(id: string): Promise<void> {
   await request(`${API_URL}/${id}`, { method: "DELETE" });
+}
+
+export type FetchRecipesResult = Awaited<ReturnType<typeof fetchRecipes>>;
+export type FetchRecipesArguments = Parameters<typeof fetchRecipes>;
+
+export async function updateRecipeOnServer(
+  id: Recipe["id"], changes: RecipeUpdate
+): Promise<Recipe> {
+  const data = await request(`${API_URL}/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes)
+  });
+  return parseRecipe(data);
 }

@@ -1,10 +1,10 @@
-import { createRecipeOnServer, deleteRecipeOnServer, fetchRecipes, setFavorite } from "./api.js";
+import { createRecipeOnServer, deleteRecipeOnServer, fetchRecipes, setFavorite, updateRecipeOnServer } from "./api.js";
 import { debounce } from "./debounce.js";
 import { isCategory } from "./parse.js";
-import { deleteRecipe, filterRecipes } from "./recipes.js";
+import { deleteRecipe, filterRecipes, sortRecipes } from "./recipes.js";
 import { withRetry } from "./retry.js";
 import { assertNever, errorMessage } from "./state.js";
-import { searchInput, categoryFilter, favoritesOnly, recipeForm, recipeList, formMessage, retryButton, renderMessage, renderRecipes } from "./ui.js";
+import { searchInput, categoryFilter, favoritesOnly, recipeForm, recipeList, formMessage, retryButton, renderMessage, renderRecipes, sortKey, sortDirection, fastOnly, clearFiltersButton, editRecipeForm, editSection, editRecipeId, editRecipeTitle, editRecipeCategory, editRecipeServings, editRecipeTime, editRecipeIngredients, editRecipeInstructions, editMessage, cancelEditButton } from "./ui.js";
 let state = { status: "loading" };
 function setState(next) {
     state = next;
@@ -31,9 +31,14 @@ function render() {
         case "error":
             renderMessage(`Не удалось загрузить: ${state.message}`);
             break;
-        case "success":
-            renderRecipes(filterRecipes(state.recipes, getFilter()));
+        case "success": {
+            const key = sortKey.value;
+            if (key !== "title" && key !== "servings" && key !== "cookingTime")
+                return;
+            const filtered = filterRecipes(state.recipes, getFilter()).filter(recipe => !fastOnly.checked || recipe.cookingTime <= 30);
+            renderRecipes(sortRecipes(filtered, key, sortDirection.value === "desc" ? "desc" : "asc"));
             break;
+        }
         default:
             assertNever(state);
     }
@@ -57,6 +62,18 @@ async function search() {
 searchInput.addEventListener("input", debounce(() => void search(), 300));
 categoryFilter.addEventListener("change", render);
 favoritesOnly.addEventListener("change", render);
+sortKey.addEventListener("change", render);
+sortDirection.addEventListener("change", render);
+fastOnly.addEventListener("change", render);
+clearFiltersButton.addEventListener("click", () => {
+    searchInput.value = "";
+    categoryFilter.value = "Все";
+    favoritesOnly.checked = false;
+    fastOnly.checked = false;
+    sortKey.value = "title";
+    sortDirection.value = "asc";
+    void search();
+});
 retryButton.addEventListener("click", () => void init());
 recipeList.addEventListener("click", async (event) => {
     const target = event.target;
@@ -68,7 +85,23 @@ recipeList.addEventListener("click", async (event) => {
     if (!id || !action || state.status !== "success")
         return;
     try {
-        if (action === "favorite") {
+        if (action === "edit") {
+            const current = state.recipes.find(recipe => recipe.id === id);
+            if (!current)
+                return;
+            editRecipeId.value = current.id;
+            editRecipeTitle.value = current.title;
+            editRecipeCategory.value = current.category;
+            editRecipeServings.value = String(current.servings);
+            editRecipeTime.value = String(current.cookingTime);
+            editRecipeIngredients.value = current.ingredients.join(", ");
+            editRecipeInstructions.value = current.instructions;
+            editMessage.textContent = "";
+            editSection.hidden = false;
+            editRecipeForm.hidden = false;
+            editRecipeTitle.focus();
+        }
+        else if (action === "favorite") {
             const current = state.recipes.find((recipe) => recipe.id === id);
             if (!current)
                 return;
@@ -78,10 +111,55 @@ recipeList.addEventListener("click", async (event) => {
         else if (action === "delete") {
             await deleteRecipeOnServer(id);
             updateRecipes((list) => deleteRecipe(list, id));
+            if (editRecipeId.value === id)
+                closeEditor();
         }
     }
     catch (error) {
         formMessage.textContent = `Не удалось выполнить действие: ${errorMessage(error)}`;
+    }
+});
+function closeEditor() {
+    editRecipeForm.reset();
+    editRecipeForm.hidden = true;
+    editSection.hidden = true;
+    editMessage.textContent = "";
+}
+cancelEditButton.addEventListener("click", closeEditor);
+let savingEdit = false;
+editRecipeForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (savingEdit || state.status !== "success")
+        return;
+    const id = editRecipeId.value;
+    const category = editRecipeCategory.value;
+    const title = editRecipeTitle.value.trim();
+    const servings = editRecipeServings.valueAsNumber;
+    const cookingTime = editRecipeTime.valueAsNumber;
+    const ingredients = editRecipeIngredients.value.split(",").map(value => value.trim()).filter(Boolean);
+    const instructions = editRecipeInstructions.value.trim();
+    if (!isCategory(category) || !title || title.length > 80 || !instructions || !ingredients.length ||
+        !Number.isInteger(servings) || servings < 1 || servings > 30 ||
+        !Number.isInteger(cookingTime) || cookingTime < 1 || cookingTime > 600) {
+        editMessage.textContent = "Проверьте поля: порции от 1 до 30, время от 1 до 600, все текстовые поля заполнены.";
+        return;
+    }
+    const changes = { title, category, servings, cookingTime, ingredients, instructions };
+    savingEdit = true;
+    const buttons = editRecipeForm.querySelectorAll("button");
+    buttons.forEach(button => button.disabled = true);
+    try {
+        const updated = await updateRecipeOnServer(id, changes);
+        updateRecipes(list => list.map(recipe => recipe.id === id ? updated : recipe));
+        closeEditor();
+        formMessage.textContent = "Изменения сохранены.";
+    }
+    catch (error) {
+        editMessage.textContent = `Не удалось сохранить: ${errorMessage(error)}`;
+    }
+    finally {
+        savingEdit = false;
+        buttons.forEach(button => button.disabled = false);
     }
 });
 recipeForm.addEventListener("submit", async (event) => {

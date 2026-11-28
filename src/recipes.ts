@@ -1,4 +1,11 @@
-import type { Recipe, RecipeDraft, RecipeFilter } from "./types.js";
+import type { Recipe, RecipeDraft, RecipeFilter, CategoryLabels, RecipeSortKey } from "./types.js";
+
+export const CATEGORY_LABELS = {
+  "Завтрак": "Завтрак",
+  "Обед": "Обед",
+  "Ужин": "Ужин",
+  "Десерт": "Десерт"
+} satisfies CategoryLabels;
 
 export function filterRecipes(
   recipes: Recipe[],
@@ -38,4 +45,17 @@ export function toggleFavorite(
 
 export function deleteRecipe(recipes: Recipe[], id: string): Recipe[] {
   return recipes.filter((recipe) => recipe.id !== id);
+}
+
+export function sortRecipes(
+  recipes: Recipe[], key: RecipeSortKey, direction: "asc" | "desc" = "asc"
+): Recipe[] {
+  return [...recipes].sort((a, b) => {
+    const left = a[key];
+    const right = b[key];
+    const result = typeof left === "number" && typeof right === "number"
+      ? left - right
+      : String(left).localeCompare(String(right), "ru");
+    return direction === "asc" ? result : -result;
+  });
 }

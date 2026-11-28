@@ -1,3 +1,4 @@
+import { CATEGORY_LABELS } from "./recipes.js";
 function requireElement(selector) {
     const element = document.querySelector(selector);
     if (!element) {
@@ -8,7 +9,22 @@ function requireElement(selector) {
 export const searchInput = requireElement("#search");
 export const categoryFilter = requireElement("#category-filter");
 export const favoritesOnly = requireElement("#favorites-only");
+export const sortKey = requireElement("#sort-key");
+export const sortDirection = requireElement("#sort-direction");
+export const fastOnly = requireElement("#fast-only");
+export const clearFiltersButton = requireElement("#clear-filters-btn");
 export const recipeForm = requireElement("#recipe-form");
+export const editRecipeForm = requireElement("#edit-recipe-form");
+export const editSection = requireElement("#edit-section");
+export const editRecipeId = requireElement("#edit-recipe-id");
+export const editRecipeTitle = requireElement("#edit-recipe-title");
+export const editRecipeCategory = requireElement("#edit-recipe-category");
+export const editRecipeServings = requireElement("#edit-recipe-servings");
+export const editRecipeTime = requireElement("#edit-recipe-time");
+export const editRecipeIngredients = requireElement("#edit-recipe-ingredients");
+export const editRecipeInstructions = requireElement("#edit-recipe-instructions");
+export const editMessage = requireElement("#edit-message");
+export const cancelEditButton = requireElement("#cancel-edit");
 export const recipeList = requireElement("#recipe-list");
 export const formMessage = requireElement("#form-message");
 export const resultsCount = requireElement("#results-count");
@@ -35,7 +51,7 @@ export function renderRecipes(recipes) {
         const title = document.createElement("h3");
         title.textContent = recipe.title;
         const meta = document.createElement("p");
-        meta.textContent = `${recipe.category} · ${recipe.cookingTime} мин. · ${recipe.servings} порц.`;
+        meta.textContent = `${CATEGORY_LABELS[recipe.category]} · ${recipe.cookingTime} мин. · ${recipe.servings} порц.`;
         const ingredients = document.createElement("p");
         ingredients.textContent = `Ингредиенты: ${recipe.ingredients.join(", ")}`;
         const instructions = document.createElement("p");
@@ -52,7 +68,12 @@ export function renderRecipes(recipes) {
         deleteButton.dataset.action = "delete";
         deleteButton.dataset.id = recipe.id;
         deleteButton.textContent = "Удалить";
-        card.append(title, meta, ingredients, instructions, favoriteButton, deleteButton);
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.dataset.action = "edit";
+        editButton.dataset.id = recipe.id;
+        editButton.textContent = "Редактировать";
+        card.append(title, meta, ingredients, instructions, favoriteButton, editButton, deleteButton);
         recipeList.append(card);
     }
 }

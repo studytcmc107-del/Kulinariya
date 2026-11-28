@@ -1,4 +1,5 @@
 import type { Recipe } from "./types.js";
+import { CATEGORY_LABELS } from "./recipes.js";
 
 function requireElement<T extends HTMLElement>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -11,7 +12,22 @@ function requireElement<T extends HTMLElement>(selector: string): T {
 export const searchInput = requireElement<HTMLInputElement>("#search");
 export const categoryFilter = requireElement<HTMLSelectElement>("#category-filter");
 export const favoritesOnly = requireElement<HTMLInputElement>("#favorites-only");
+export const sortKey = requireElement<HTMLSelectElement>("#sort-key");
+export const sortDirection = requireElement<HTMLSelectElement>("#sort-direction");
+export const fastOnly = requireElement<HTMLInputElement>("#fast-only");
+export const clearFiltersButton = requireElement<HTMLButtonElement>("#clear-filters-btn");
 export const recipeForm = requireElement<HTMLFormElement>("#recipe-form");
+export const editRecipeForm = requireElement<HTMLFormElement>("#edit-recipe-form");
+export const editSection = requireElement<HTMLElement>("#edit-section");
+export const editRecipeId = requireElement<HTMLInputElement>("#edit-recipe-id");
+export const editRecipeTitle = requireElement<HTMLInputElement>("#edit-recipe-title");
+export const editRecipeCategory = requireElement<HTMLSelectElement>("#edit-recipe-category");
+export const editRecipeServings = requireElement<HTMLInputElement>("#edit-recipe-servings");
+export const editRecipeTime = requireElement<HTMLInputElement>("#edit-recipe-time");
+export const editRecipeIngredients = requireElement<HTMLTextAreaElement>("#edit-recipe-ingredients");
+export const editRecipeInstructions = requireElement<HTMLTextAreaElement>("#edit-recipe-instructions");
+export const editMessage = requireElement<HTMLParagraphElement>("#edit-message");
+export const cancelEditButton = requireElement<HTMLButtonElement>("#cancel-edit");
 export const recipeList = requireElement<HTMLDivElement>("#recipe-list");
 export const formMessage = requireElement<HTMLParagraphElement>("#form-message");
 export const resultsCount = requireElement<HTMLParagraphElement>("#results-count");
@@ -44,7 +60,7 @@ export function renderRecipes(recipes: Recipe[]): void {
     title.textContent = recipe.title;
 
     const meta = document.createElement("p");
-    meta.textContent = `${recipe.category} · ${recipe.cookingTime} мин. · ${recipe.servings} порц.`;
+    meta.textContent = `${CATEGORY_LABELS[recipe.category]} · ${recipe.cookingTime} мин. · ${recipe.servings} порц.`;
 
     const ingredients = document.createElement("p");
     ingredients.textContent = `Ингредиенты: ${recipe.ingredients.join(", ")}`;
@@ -66,7 +82,13 @@ export function renderRecipes(recipes: Recipe[]): void {
     deleteButton.dataset.id = recipe.id;
     deleteButton.textContent = "Удалить";
 
-    card.append(title, meta, ingredients, instructions, favoriteButton, deleteButton);
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.dataset.action = "edit";
+    editButton.dataset.id = recipe.id;
+    editButton.textContent = "Редактировать";
+
+    card.append(title, meta, ingredients, instructions, favoriteButton, editButton, deleteButton);
     recipeList.append(card);
   }
 }
