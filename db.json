@@ -60,6 +60,48 @@
       ],
       "instructions": "Сварить хлопья на молоке и украсить свежими ягодами.",
       "favorite": false
+    },
+    {
+      "title": "Омлет",
+      "category": "Завтрак",
+      "servings": 1,
+      "cookingTime": 10,
+      "ingredients": [
+        "яйца",
+        "молоко",
+        "соль"
+      ],
+      "instructions": "Взбить и обжарить",
+      "favorite": false,
+      "id": "2FIBcng"
+    },
+    {
+      "title": "Рис с овощами",
+      "category": "Завтрак",
+      "servings": 2,
+      "cookingTime": 25,
+      "ingredients": [
+        "рис",
+        "морковь",
+        "горошек"
+      ],
+      "instructions": "Отварить рис и смешать с овощами",
+      "favorite": false,
+      "id": "HhyrMhO"
+    },
+    {
+      "title": "Творог с ягодами",
+      "category": "Завтрак",
+      "servings": 1,
+      "cookingTime": 5,
+      "ingredients": [
+        "творог",
+        "ягоды",
+        "мёд"
+      ],
+      "instructions": "Смешать и подать",
+      "favorite": false,
+      "id": "1h_9xrL"
     }
   ]
 }

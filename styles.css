@@ -51,3 +51,15 @@ textarea, input:not([type="checkbox"]), select {
 }
 .error { color: #a32626; }
 .success { color: #176b43; }
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pagination[hidden] {
+  display: none;
+}

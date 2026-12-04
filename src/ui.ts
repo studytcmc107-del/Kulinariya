@@ -32,7 +32,10 @@ export const recipeList = requireElement<HTMLDivElement>("#recipe-list");
 export const formMessage = requireElement<HTMLParagraphElement>("#form-message");
 export const resultsCount = requireElement<HTMLParagraphElement>("#results-count");
 export const retryButton = requireElement<HTMLButtonElement>("#retry-button");
-
+export const pagination = requireElement<HTMLDivElement>("#pagination");
+export const prevPageButton = requireElement<HTMLButtonElement>("#prev-page");
+export const nextPageButton = requireElement<HTMLButtonElement>("#next-page");
+export const pageInfo = requireElement<HTMLSpanElement>("#page-info");
 export function renderMessage(text: string): void {
   recipeList.innerHTML = "";
   resultsCount.textContent = "";
@@ -88,7 +91,33 @@ export function renderRecipes(recipes: Recipe[]): void {
     editButton.dataset.id = recipe.id;
     editButton.textContent = "Редактировать";
 
-    card.append(title, meta, ingredients, instructions, favoriteButton, editButton, deleteButton);
+    const detailsButton = document.createElement("button");
+    detailsButton.type = "button";
+    detailsButton.textContent = "Подробнее";
+    detailsButton.dataset.action = "details";
+    detailsButton.dataset.id = recipe.id;
+
+    card.append(title, meta, ingredients, instructions, favoriteButton, detailsButton,
+       editButton, deleteButton);
     recipeList.append(card);
+  }
+}
+export const recentRecipesContainer = requireElement<HTMLDivElement>("#recent-recipes");
+
+export function renderRecentRecipes(recipes: Recipe[]): void {
+  recentRecipesContainer.replaceChildren();
+
+  if (recipes.length === 0) {
+    recentRecipesContainer.textContent = "Пока нет просмотренных рецептов.";
+    return;
+  }
+
+  for (const recipe of recipes) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = recipe.title;
+    button.dataset.action = "details";
+    button.dataset.id = recipe.id;
+    recentRecipesContainer.append(button);
   }
 }

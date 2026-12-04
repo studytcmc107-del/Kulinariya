@@ -1,11 +1,13 @@
 import { createRecipeOnServer, deleteRecipeOnServer, fetchRecipes, setFavorite, updateRecipeOnServer } from "./api.js";
 import { debounce } from "./debounce.js";
 import { isCategory } from "./parse.js";
-import { deleteRecipe, filterRecipes, sortRecipes } from "./recipes.js";
+import { deleteRecipe, filterRecipes, sortRecipes, paginate } from "./recipes.js";
 import { withRetry } from "./retry.js";
 import { assertNever, errorMessage } from "./state.js";
-import { searchInput, categoryFilter, favoritesOnly, recipeForm, recipeList, formMessage, retryButton, renderMessage, renderRecipes, sortKey, sortDirection, fastOnly, clearFiltersButton, editRecipeForm, editSection, editRecipeId, editRecipeTitle, editRecipeCategory, editRecipeServings, editRecipeTime, editRecipeIngredients, editRecipeInstructions, editMessage, cancelEditButton } from "./ui.js";
+import { searchInput, categoryFilter, favoritesOnly, recipeForm, recipeList, formMessage, retryButton, renderMessage, renderRecipes, sortKey, sortDirection, fastOnly, clearFiltersButton, editRecipeForm, editSection, editRecipeId, editRecipeTitle, editRecipeCategory, editRecipeServings, editRecipeTime, editRecipeIngredients, editRecipeInstructions, editMessage, cancelEditButton, pagination, prevPageButton, nextPageButton, pageInfo, resultsCount, recentRecipesContainer, renderRecentRecipes } from "./ui.js";
+import { getRecentRecipes, rememberRecipe } from "./recent.js";
 let state = { status: "loading" };
+let editFormDirty = false;
 function setState(next) {
     state = next;
     render();
@@ -22,8 +24,11 @@ function getFilter() {
         favoritesOnly: favoritesOnly.checked
     };
 }
+const PAGE_SIZE = 6;
+let currentPage = 1;
 function render() {
     retryButton.hidden = state.status !== "error";
+    pagination.hidden = true;
     switch (state.status) {
         case "loading":
             renderMessage("Загружаем рецепты...");
@@ -36,7 +41,16 @@ function render() {
             if (key !== "title" && key !== "servings" && key !== "cookingTime")
                 return;
             const filtered = filterRecipes(state.recipes, getFilter()).filter(recipe => !fastOnly.checked || recipe.cookingTime <= 30);
-            renderRecipes(sortRecipes(filtered, key, sortDirection.value === "desc" ? "desc" : "asc"));
+            const sorted = sortRecipes(filtered, key, sortDirection.value === "desc" ? "desc" : "asc");
+            const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+            currentPage = Math.min(currentPage, totalPages);
+            renderRecipes(paginate(sorted, currentPage, PAGE_SIZE));
+            renderRecentRecipes(getRecentRecipes(state.recipes));
+            resultsCount.textContent = `Найдено рецептов: ${sorted.length}`;
+            pagination.hidden = totalPages <= 1;
+            pageInfo.textContent = `Страница ${currentPage} из ${totalPages}`;
+            prevPageButton.disabled = currentPage === 1;
+            nextPageButton.disabled = currentPage === totalPages;
             break;
         }
         default:
@@ -45,6 +59,7 @@ function render() {
 }
 let controller;
 async function search() {
+    currentPage = 1;
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
@@ -60,11 +75,15 @@ async function search() {
     }
 }
 searchInput.addEventListener("input", debounce(() => void search(), 300));
-categoryFilter.addEventListener("change", render);
-favoritesOnly.addEventListener("change", render);
-sortKey.addEventListener("change", render);
-sortDirection.addEventListener("change", render);
-fastOnly.addEventListener("change", render);
+function resetPageAndRender() {
+    currentPage = 1;
+    render();
+}
+categoryFilter.addEventListener("change", resetPageAndRender);
+favoritesOnly.addEventListener("change", resetPageAndRender);
+sortKey.addEventListener("change", resetPageAndRender);
+sortDirection.addEventListener("change", resetPageAndRender);
+fastOnly.addEventListener("change", resetPageAndRender);
 clearFiltersButton.addEventListener("click", () => {
     searchInput.value = "";
     categoryFilter.value = "Все";
@@ -75,6 +94,40 @@ clearFiltersButton.addEventListener("click", () => {
     void search();
 });
 retryButton.addEventListener("click", () => void init());
+prevPageButton.addEventListener("click", () => {
+    if (currentPage > 1) {
+        currentPage--;
+        render();
+    }
+});
+nextPageButton.addEventListener("click", () => {
+    if (!nextPageButton.disabled) {
+        currentPage++;
+        render();
+    }
+});
+function showRecipeDetails(id) {
+    if (state.status !== "success")
+        return;
+    const recipe = state.recipes.find(item => item.id === id);
+    if (!recipe)
+        return;
+    rememberRecipe(id);
+    renderRecentRecipes(getRecentRecipes(state.recipes));
+    window.alert([
+        recipe.title,
+        `Ингредиенты: ${recipe.ingredients.join(", ")}`,
+        `Приготовление: ${recipe.instructions}`
+    ].join("\n\n"));
+}
+recentRecipesContainer.addEventListener("click", (event) => {
+    if (!(event.target instanceof HTMLElement))
+        return;
+    const button = event.target.closest('button[data-action="details"]');
+    const id = button?.dataset.id;
+    if (id)
+        showRecipeDetails(id);
+});
 recipeList.addEventListener("click", async (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement))
@@ -84,11 +137,16 @@ recipeList.addEventListener("click", async (event) => {
     const action = button?.dataset.action;
     if (!id || !action || state.status !== "success")
         return;
+    if (action === "details") {
+        showRecipeDetails(id);
+        return;
+    }
     try {
         if (action === "edit") {
             const current = state.recipes.find(recipe => recipe.id === id);
             if (!current)
                 return;
+            editFormDirty = false;
             editRecipeId.value = current.id;
             editRecipeTitle.value = current.title;
             editRecipeCategory.value = current.category;
@@ -120,12 +178,21 @@ recipeList.addEventListener("click", async (event) => {
     }
 });
 function closeEditor() {
+    editFormDirty = false;
     editRecipeForm.reset();
     editRecipeForm.hidden = true;
     editSection.hidden = true;
     editMessage.textContent = "";
 }
-cancelEditButton.addEventListener("click", closeEditor);
+cancelEditButton.addEventListener("click", () => {
+    if (editFormDirty && !window.confirm("Отменить редактирование? Изменения не сохранятся.")) {
+        return;
+    }
+    closeEditor();
+});
+editRecipeForm.addEventListener("input", () => {
+    editFormDirty = true;
+});
 let savingEdit = false;
 editRecipeForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -230,3 +297,9 @@ async function init() {
     }
 }
 void init();
+window.addEventListener("beforeunload", (event) => {
+    if (!editFormDirty)
+        return;
+    event.preventDefault();
+    event.returnValue = "Есть несохранённые изменения.";
+});

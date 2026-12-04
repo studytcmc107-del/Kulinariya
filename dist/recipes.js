@@ -38,3 +38,7 @@ export function sortRecipes(recipes, key, direction = "asc") {
         return direction === "asc" ? result : -result;
     });
 }
+export function paginate(items, page, pageSize) {
+    const start = (page - 1) * pageSize;
+    return items.slice(start, start + pageSize);
+}
