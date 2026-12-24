@@ -1,3 +1,4 @@
+import { initAuth } from "./auth.js";
 import type { NewRecipe, Recipe, RecipeDraft, RecipeFilter, RecipeUpdate } from "./types.js";
 import {
   createRecipeOnServer,
@@ -339,7 +340,9 @@ async function init(): Promise<void> {
   }
 }
 
-void init();
+initAuth(() => {
+  void init();
+});
 
 window.addEventListener("beforeunload", (event) => {
   if (!editFormDirty) return;

@@ -6,7 +6,7 @@
     "outDir": "./dist",
     "strict": true,
     "noEmitOnError": true,
-    "lib": ["ES2022", "DOM"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "moduleResolution": "NodeNext"
   },
   "include": ["src/**/*.ts"]

@@ -1,3 +1,4 @@
+import { initAuth } from "./auth.js";
 import { createRecipeOnServer, deleteRecipeOnServer, fetchRecipes, setFavorite, updateRecipeOnServer } from "./api.js";
 import { debounce } from "./debounce.js";
 import { isCategory } from "./parse.js";
@@ -296,7 +297,9 @@ async function init() {
         setState({ status: "error", message: errorMessage(error) });
     }
 }
-void init();
+initAuth(() => {
+    void init();
+});
 window.addEventListener("beforeunload", (event) => {
     if (!editFormDirty)
         return;
